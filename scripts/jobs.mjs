@@ -79,6 +79,9 @@ export async function policy(request,token,db,profile){
   assert.equal((await request('documents/'+doc.id+'/quality',{},201,token)).passed,true);
   return doc.id;
  };
+ const stale=await create(0);
+ await db.query('UPDATE jobs SET "updatedAt"=now(),expires=now() WHERE url=$1',['https://example.org/position/0']);
+ assert.equal((await apply(stale)).reason,'Stale or ambiguous');
  const one=await create(1);
  await request('mail',{documentId:one,recipient:'hr@example.org',verified:true,provenance:'https://example.org/position/1'},201,token);
  await settings(true);

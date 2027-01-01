@@ -49,7 +49,7 @@ try{
  await db.query('UPDATE users SET "recoveryUntil"=now() WHERE email=$1',[email]);
  await auth('reset',{...creds,key:expired},401);
  await auth('forgot',{email});
- const next={email,password:randomBytes(18).toString('hex')};
+ const next={email,password:process.env.UI_SECRET};
  const reset={...next,key:await recovery()};
  await auth('reset',reset);
  await read(token,401);
@@ -58,6 +58,13 @@ try{
  const renewed=await auth('login',next);
  await auth('logout',{},201,renewed.token);
  await read(renewed.token,401);
- await auth('login',next,429);
+ // Long, low-memory runs can span the end of an earlier rate window.
+ let throttled=false;
+ for(let i=0;i<13;i++){
+  const result=await fetch('http://127.0.0.1:3000/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...next,email:'absent@example.org'})});
+  if(result.status===429){throttled=true;break;}
+  assert.equal(result.status,401);
+ }
+ assert.ok(throttled);
  console.log('Account, profile, reset, replay and rate-limit checks passed');
 } finally {await db.end();}

@@ -15,7 +15,7 @@ Read the sibling `ai-job-hunter-docs/PROJECT_STATUS.md` and workspace `PHASE-1.1
 
 ## Local verification
 
-Use Node 22.24.0 from nvm. Install in each code checkout with `npm ci`, then run `npm run build && npm run lint && npm run typecheck && npm test`. The backend test binds an ephemeral loopback port. Set up the sibling AI service per its README.
+Use Node 22.24.0 from nvm. Install in each code checkout with `npx --yes npm@11.21.3 ci`, then run `npm run build && npm run lint && npm run typecheck && npm test`. The backend test binds an ephemeral loopback port. Set up the sibling AI service per its README.
 
 From the backend directory run `python3 scripts/local-stack.py --smoke` to check a separate test database and proxy on 4201. Run without the flag for development on 4200. Use Ctrl+C to stop. The launcher owns only its private PostgreSQL 17 cluster on 5433, generates local passwords under ignored local-data and deploys Prisma migrations. Leave 5432 untouched. No .env file is required. The Angular proxy uses /api and the service targets in proxy.json.
 

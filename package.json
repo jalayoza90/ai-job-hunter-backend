@@ -1,1 +1,41 @@
-{"name":"ai-job-hunter-backend","private":true,"version":"0.1.0","type":"module","scripts":{"build":"prisma generate && tsc","start":"node dist/main.js","typecheck":"tsc --noEmit","test":"node --test dist/*.test.js","lint":"eslint src"},"dependencies":{"@nestjs/common":"11","@nestjs/core":"11","@nestjs/platform-express":"11","@nestjs/schedule":"^6.1.3","@nestjs/swagger":"11","@prisma/adapter-pg":"7","@prisma/client":"7","bcryptjs":"^3.0.3","pg":"8","playwright-core":"^1.66.1","reflect-metadata":"0.2","rxjs":"7.8","zod":"4"},"devDependencies":{"@embedded-postgres/darwin-x64":"17.12.0-beta.19","@types/express":"^5.0.6","@types/node":"22","eslint":"9","prisma":"7","typescript":"5.9","typescript-eslint":"8"}}
+{
+  "name": "ai-job-hunter-backend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "prisma generate && tsc",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test dist/*.test.js",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@nestjs/common": "11",
+    "@nestjs/core": "11",
+    "@nestjs/platform-express": "11",
+    "@nestjs/schedule": "^6.1.3",
+    "@nestjs/swagger": "11",
+    "@prisma/adapter-pg": "7",
+    "@prisma/client": "7",
+    "bcryptjs": "^3.0.3",
+    "pg": "8",
+    "playwright-core": "^1.66.1",
+    "reflect-metadata": "0.2",
+    "rxjs": "7.8",
+    "zod": "4"
+  },
+  "devDependencies": {
+    "@embedded-postgres/darwin-x64": "17.12.0-beta.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "22",
+    "eslint": "9",
+    "prisma": "7",
+    "typescript": "5.9",
+    "typescript-eslint": "8"
+  },
+  "overrides": {
+    "effect": "3.22.6",
+    "mysql2": "3.27.0"
+  }
+}

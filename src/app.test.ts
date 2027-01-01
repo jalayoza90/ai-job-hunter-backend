@@ -96,3 +96,22 @@ test('bounded retry delay',()=>{
  assert.equal(backoff(0),60000);
  assert.equal(backoff(40),3600000);
 });
+
+import {Scheduler} from './scheduler.js';
+import type {Checks} from './db.js';
+test('offline or disabled scheduler does no work, wake coalesces overlapping ticks',async()=>{
+ const scheduler=new Scheduler({} as Checks,{...settings,SCHEDULE:'on'});
+ let count=0;
+ scheduler.online=async()=>false;
+ scheduler.scan=async()=>{count++;};
+ await scheduler.tick();
+ assert.equal(count,0);
+ scheduler.online=async()=>true;
+ await Promise.all([scheduler.tick(),scheduler.tick()]);
+ assert.equal(count,1);
+ const disabled=new Scheduler({} as Checks,settings);
+ disabled.online=async()=>true;
+ disabled.scan=scheduler.scan;
+ await disabled.tick();
+ assert.equal(count,1);
+});
