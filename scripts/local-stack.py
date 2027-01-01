@@ -9,7 +9,9 @@ import socket
 import signal
 import subprocess
 import time
+import urllib.error
 import urllib.request
+import sys
 
 
 def shutdown(_signum, _frame):
@@ -25,6 +27,7 @@ mode.add_argument(
     action="store_true",
     help="Reuse this project’s existing local Angular server",
 )
+mode.add_argument("--backend-only", action="store_true")
 args = parser.parse_args()
 base = Path(__file__).resolve().parents[1]
 os.chdir(base)
@@ -38,7 +41,21 @@ children = []
 name = "hunter_test_" + secrets.token_hex(6) if args.smoke else "hunter"
 ui_port = 4201 if args.smoke else 4200
 ports = [5433, 8000, 3000]
-if args.existing_ui:
+if args.backend_only:
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:3000/api/v1/health", timeout=4) as response:
+            health = json.load(response)
+    except ConnectionRefusedError:
+        pass
+    except urllib.error.URLError as error:
+        if not isinstance(error.reason, ConnectionRefusedError):
+            raise SystemExit(f"Cannot check the backend on port 3000: {error}") from error
+    else:
+        if health != {"api": "ok", "database": "ok", "ai": "ok"}:
+            raise SystemExit("Port 3000 is occupied. Check /api/v1/health before starting another instance.")
+        print("Backend already running at http://127.0.0.1:3000/api/v1/health (database and AI ready)")
+        sys.exit(0)
+elif args.existing_ui:
     with urllib.request.urlopen("http://127.0.0.1:4200/", timeout=5) as r:
         if b"<title>AI Job Hunter</title>" not in r.read(100000):
             raise RuntimeError("Expected this workspace's Angular UI on 4200")
@@ -191,7 +208,7 @@ await c.end();
             base, "node", "--import", "./scripts/mock-feed.mjs", "dist/main.js", env=env
         )
         assert json.loads(wait(3000, "/api/v1/health")) == expected
-    if not args.existing_ui:
+    if not args.existing_ui and not args.backend_only:
         start(
             ui,
             "node",
@@ -202,16 +219,19 @@ await c.end();
             "--port",
             str(ui_port),
         )
-    if args.smoke:
-        time.sleep(1)
-    assert b"<app-root" in wait(ui_port, "/health")
-    assert json.loads(wait(ui_port, "/api/v1/health")) == expected
-    if args.smoke:
-        run("node", "scripts/ui.mjs", env=dict(os.environ, UI_SECRET=secret))
-    print(
-        "All four services ready on loopback. Angular proxy and Swagger passed.",
-        flush=True,
-    )
+    if args.backend_only:
+        print("Backend ready at http://127.0.0.1:3000/api/v1/health. Press Ctrl+C to stop.", flush=True)
+    else:
+        if args.smoke:
+            time.sleep(1)
+        assert b"<app-root" in wait(ui_port, "/health")
+        assert json.loads(wait(ui_port, "/api/v1/health")) == expected
+        if args.smoke:
+            run("node", "scripts/ui.mjs", env=dict(os.environ, UI_SECRET=secret))
+        print(
+            "All four services ready on loopback. Angular proxy and Swagger passed.",
+            flush=True,
+        )
     if not args.smoke:
         while all(p.poll() is None for p in children):
             time.sleep(2)
