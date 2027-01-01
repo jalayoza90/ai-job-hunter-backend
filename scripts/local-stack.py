@@ -156,6 +156,7 @@ await c.end();
     assert b"swagger-ui" in wait(3000, "/api/docs")
     if args.smoke:
         run("node","scripts/accounts.mjs",env=env)
+        run("node","scripts/schedule.mjs",env=env)
     start(
         ui,
         "node",

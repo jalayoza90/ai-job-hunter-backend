@@ -1,0 +1,33 @@
+import {Scheduler} from '../dist/scheduler.js';
+import {Checks} from '../dist/db.js';
+import {config} from '../dist/app.js';
+import assert from 'node:assert/strict';
+const env=config.parse(process.env);
+assert.equal(env.DATA_MODE,'test');
+const checks=new Checks(env);
+const db=checks.db;
+const now=new Date();
+try{
+ const worker=new Scheduler(checks,env);
+ await worker.scan(now);
+ const tasks=await db.task.findMany();
+ assert.equal(tasks.length,4);
+ assert.equal(tasks.find(t=>t.name==='backup').result,'encrypted');
+ assert.equal(tasks.find(t=>t.name==='mail').result,'blocked: consent required');
+ await db.task.update({where:{name:'documents'},data:{lease:new Date(+now-1),owner:'interrupted',due:now}});
+ let starts=0;
+ const restart=new Scheduler(checks,env);
+ worker.execute=restart.execute=async()=>{starts++;return 'recovered';};
+ await Promise.all([worker.scan(now),restart.scan(now)]);
+ assert.equal(starts,1);
+ await db.task.update({where:{name:'documents'},data:{due:now}});
+ worker.execute=async()=>{throw Error('fixture');};
+ await worker.scan(now);
+ const failed=await db.task.findUnique({where:{name:'documents'}});
+ assert.equal(failed.failures,1);
+ assert.equal(+failed.due,+now+60000);
+ await db.automationSettings.update({where:{id:1},data:{paused:true}});
+ await restart.scan(new Date(+now+61000));
+ assert.equal(starts,1);
+ console.log('Restart, lease contention, backup, pause and retry passed');
+}finally{await checks.onModuleDestroy();}
