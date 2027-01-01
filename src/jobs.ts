@@ -88,6 +88,9 @@ export class Jobs {
  @Post('sync')
  async sync(@Headers('authorization') header?:string){
   const userId=await this.owner(header);
+  return this.syncOwner(userId);
+ }
+ async syncOwner(userId:string){
   const db=this.service.db.sourceSync;
   const id=this.feed.name;
   const now=new Date();

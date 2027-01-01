@@ -1,3 +1,5 @@
+import {ScheduleModule} from '@nestjs/schedule';
+import {Scheduler} from './scheduler.js';
 import {Dashboard} from "./dashboard.js";
 import {Applications} from "./policy.js";
 import {Mail} from "./mail.js";
@@ -15,6 +17,12 @@ import {Accounts} from './accounts.js';
 import {z} from 'zod';
 
 export const config=z.object({
+ SCHEDULE:z.enum(['off','on']).default('off'),
+ DISCOVERY:z.enum(['off','on']).default('off'),
+ DISCOVERY_MINUTES:z.coerce.number().int().min(360).default(360),
+ MAIL_MINUTES:z.coerce.number().int().min(30).default(30),
+ BACKUP_MINUTES:z.coerce.number().int().min(60).default(1440),
+ BACKUP_KEY:z.string().regex(/^[a-f0-9]{64}$/),
  DATA_MODE:z.enum(['dev','test']).default('dev'),
  SETUP_KEY:z.string().regex(/^[a-f0-9]{64}$/),
  INTERNAL_KEY:z.string().regex(/^[a-f0-9]{64}$/),
@@ -50,7 +58,7 @@ class SafeErrors implements ExceptionFilter {
 class App {}
 export async function createApp(settings:Settings, fake?:Partial<Checks>){
  const app=await NestFactory.create({module:App,controllers:[HealthController,Accounts,Library,Jobs,Matches,Documents,Mail,Applications,Dashboard],
-  providers:[{provide:"feed",useValue:remotive},{provide:'settings',useValue:settings},fake?{provide:Checks,useValue:fake}:Checks]});
+  imports:[ScheduleModule.forRoot()],providers:[Scheduler,{provide:"feed",useValue:remotive},{provide:'settings',useValue:settings},fake?{provide:Checks,useValue:fake}:Checks]});
  app.useGlobalFilters(new SafeErrors());
  app.enableCors({origin:settings.FRONTEND_ORIGIN,credentials:true});
  const docs=SwaggerModule.createDocument(app,new DocumentBuilder().setTitle('Job Hunter').setVersion('1').build());

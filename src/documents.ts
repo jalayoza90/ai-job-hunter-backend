@@ -62,7 +62,7 @@ export class Documents {
   if(kind==='letter'&&!requested&&!/cover letter required/i.test(job.description))throw new BadRequestException();
   return this.persist(match,job,personSchema.parse(user.profile),kind,0);
  }
- private async persist(match:{id:string,userId:string,profileVersion:number},job:Job,person:Person,kind:string,revision:number){
+ async persist(match:{id:string,userId:string,profileVersion:number},job:Job,person:Person,kind:string,revision:number){
   const db=this.service.db;
   const content=compose(person,job,kind,revision);
   const result=await fetch(this.settings.AI_SERVICE_URL+'/render',{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),

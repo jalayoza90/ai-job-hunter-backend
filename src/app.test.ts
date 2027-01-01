@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {config,createApp} from './app.js';
-const settings=config.parse({INTERNAL_KEY:"b".repeat(64),SETUP_KEY:"a".repeat(64),DATABASE_URL:'postgresql://fixture:mock@127.0.0.1:5433/hunter_test_012345abcdef'});
+const settings=config.parse({BACKUP_KEY:"f".repeat(64),INTERNAL_KEY:"b".repeat(64),SETUP_KEY:"a".repeat(64),DATABASE_URL:'postgresql://fixture:mock@127.0.0.1:5433/hunter_test_012345abcdef'});
 test('fails closed on external services and live switches',()=>{
  for(const patch of [{APP_HOST:'0.0.0.0'},{DATABASE_URL:'invalid'},{EMAIL_SENDING_ENABLED:'true'},{AUTOMATION_ENABLED:'true'}]){
   assert.equal(config.safeParse({...settings,...patch}).success,false);
@@ -90,4 +90,9 @@ test('IST windows, policy floors and review gates',()=>{
  assert.ok(policyBlock('FULL_AUTO',true,true,true,true));
  assert.ok(policyBlock('FULL_AUTO',true,false,false,true));
  assert.ok(policyBlock('FULL_AUTO',true,true,false,false));
+});
+import {backoff} from './scheduler.js';
+test('bounded retry delay',()=>{
+ assert.equal(backoff(0),60000);
+ assert.equal(backoff(40),3600000);
 });

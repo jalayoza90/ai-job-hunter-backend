@@ -114,6 +114,9 @@ await client.end();
         EMAIL_SENDING_ENABLED="false",
         SETUP_KEY=password("setup"),
         INTERNAL_KEY=secrets.token_hex(32),
+        BACKUP_KEY=password("backup-key"),
+        SCHEDULE="off" if args.smoke else os.getenv("SCHEDULE","off"),
+        DISCOVERY="off" if args.smoke else os.getenv("DISCOVERY","off"),
         DATA_MODE=root.name,
     )
     run("node_modules/.bin/prisma", "migrate", "deploy", env=env)

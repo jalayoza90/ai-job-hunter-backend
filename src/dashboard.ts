@@ -30,7 +30,7 @@ export class Dashboard {
     Interviews:total('interview'),Failures:total('failed'),Unknown:total('unknown'),Simulated:total('simulated')};
    const notices=[sync?.error,policy.paused?'Automation is paused':null,cards.Unknown?'Reconcile uncertain outcomes before retrying':null,
     cards.Intervention?'Some vacancies need review':null].filter(Boolean);
-   return {cards,policy,sync,nextAllowed:sync?new Date(+sync.attempted+21600000):null,queue,cost:0,notices,jobs,apps,mail};
+   return {tasks:await tx.task.findMany(),cards,policy,sync,nextAllowed:sync?new Date(+sync.attempted+21600000):null,queue,cost:0,notices,jobs,apps,mail};
   },{isolationLevel:'RepeatableRead'});
  }
 }

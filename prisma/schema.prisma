@@ -180,3 +180,14 @@ model Application {
  @@index([reservedAt])
  @@map("applications")
 }
+
+model Task {
+ name String @id
+ due DateTime
+ lease DateTime?
+ owner String?
+ last DateTime?
+ failures Int @default(0)
+ result String?
+ @@map("scheduled_tasks")
+}
