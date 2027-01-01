@@ -11,6 +11,11 @@ import subprocess
 import time
 import urllib.request
 
+def shutdown(_signum, _frame):
+    raise SystemExit(0)
+
+
+signal.signal(signal.SIGTERM, shutdown)
 parser = argparse.ArgumentParser()
 parser.add_argument("--smoke", action="store_true")
 args = parser.parse_args()
