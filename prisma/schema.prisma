@@ -1,0 +1,182 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "postgresql"
+}
+model User {
+ id String @id @default(uuid())
+ email String @unique
+ passwordHash String
+ singleton Int @unique @default(1)
+ sessionHash String? @unique
+ sessionUntil DateTime?
+ recoveryHash String?
+ recoveryUntil DateTime?
+ profile Json?
+ profileVersion Int @default(0)
+ profileChanged DateTime?
+ settings UserSettings?
+ originals Original[]
+ masters Master[]
+ createdAt DateTime @default(now())
+ @@map("users")
+}
+model UserSettings {
+ userId String @id
+ user User @relation(fields:[userId],references:[id])
+ timezone String @default("Asia/Kolkata")
+ @@map("user_settings")
+}
+model AutomationSettings {
+ id Int @id @default(1)
+ mode String @default("FULL_AUTO")
+ minimumMatchScore Int @default(80)
+ dailyApplicationLimit Int @default(20)
+ weeklyApplicationLimit Int @default(100)
+ automaticRecruiterEmails Boolean @default(true)
+ automationEnabled Boolean @default(false)
+ paused Boolean @default(false)
+ @@map("automation_settings")
+}
+model AuditLog {
+ id String @id @default(uuid())
+ event String
+ createdAt DateTime @default(now())
+ @@map("audit_logs")
+}
+model AutomationRun {
+ id String @id @default(uuid())
+ status String
+ startedAt DateTime @default(now())
+ @@map("automation_runs")
+}
+
+model Original {
+ id String @id @default(uuid())
+ userId String
+ user User @relation(fields:[userId],references:[id])
+ sha String
+ kind String
+ pages Json
+ issue String?
+ createdAt DateTime @default(now())
+ @@unique([userId,sha])
+ @@map("uploaded_documents")
+}
+model Master {
+ id String @id @default(uuid())
+ userId String
+ user User @relation(fields:[userId],references:[id])
+ profileVersion Int
+ facts Json
+ createdAt DateTime @default(now())
+ @@map("master_profile_versions")
+}
+
+model Job {
+ id String @id @default(uuid())
+ userId String
+ source String
+ external String
+ url String
+ title String
+ company String
+ location String
+ country String
+ description String
+ eligibility String
+ contact String?
+ posted DateTime?
+ expires DateTime?
+ fingerprint String
+ ambiguous Boolean @default(false)
+ updatedAt DateTime @updatedAt
+ createdAt DateTime @default(now())
+ @@unique([userId,source,external])
+ @@unique([userId,url])
+ @@index([userId,fingerprint])
+ @@map("jobs")
+}
+model SourceSync {
+ id String @id
+ attempted DateTime
+ success DateTime?
+ error String?
+ @@map("source_syncs")
+}
+
+model Match {
+ id String @id @default(uuid())
+ userId String
+ jobId String
+ profileVersion Int
+ jobVersion DateTime
+ cacheKey String @unique
+ report Json
+ score Int
+ eligible Boolean
+ createdAt DateTime @default(now())
+ @@map("job_matches")
+}
+
+model Generated {
+ id String @id @default(uuid())
+ userId String
+ jobId String
+ matchId String
+ profileVersion Int
+ jobVersion DateTime
+ kind String
+ template String
+ sha String
+ content Json
+ createdAt DateTime @default(now())
+ @@map("generated_documents")
+}
+
+model Quality {
+ id String @id @default(uuid())
+ documentId String
+ userId String
+ report Json
+ passed Boolean
+ createdAt DateTime @default(now())
+ @@index([documentId])
+ @@map("ats_reports")
+}
+
+model Mail {
+ id String @id @default(uuid())
+ userId String
+ jobId String
+ documentId String
+ recipient String
+ subject String
+ body String
+ messageId String @unique
+ status String
+ reply String?
+ createdAt DateTime @default(now())
+ @@unique([userId,jobId])
+ @@map("email_messages")
+}
+
+model Application {
+ id String @id @default(uuid())
+ userId String
+ jobId String
+ fingerprint String
+ documentId String
+ route String
+ state String
+ reason String?
+ confirmation String?
+ reservedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([userId,jobId])
+ @@unique([userId,fingerprint])
+ @@index([reservedAt])
+ @@map("applications")
+}
