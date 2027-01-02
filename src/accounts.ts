@@ -1,4 +1,5 @@
-import {BadRequestException,Body,ConflictException,Controller,Delete,Get,Headers,HttpException,Inject,Post,Put,UnauthorizedException} from '@nestjs/common';
+import {Credentials} from './credentials.js';
+import {BadRequestException,Body,ConflictException,Controller,Delete,Get,Header,Headers,HttpException,Inject,Post,Put,UnauthorizedException} from '@nestjs/common';
 import {Prisma} from '@prisma/client';
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
 import {writeFile,rename,mkdir} from 'node:fs/promises';
@@ -45,10 +46,14 @@ export class Accounts {
   if(this.hits.length>=12)throw new HttpException('Try later',429);
   this.hits.push(Date.now());
  }
+ private readonly credentials=new Credentials();
+ @Get('auth/challenge')
+ @Header('Cache-Control','no-store')
+ challenge(){return this.credentials.issue();}
  @Post('auth/setup')
  async setup(@Body() body:unknown){
   this.limit();
-  const data=parse(login.extend({key}),body);
+  const data=parse(login.extend({key}),this.credentials.open('setup',body));
   if(!timingSafeEqual(Buffer.from(data.key),Buffer.from(this.settings.SETUP_KEY)))throw new UnauthorizedException();
   try{
    await this.users.create({data:{email:data.email,passwordHash:await hash(data.password,12),settings:{create:{}}}});
@@ -61,7 +66,7 @@ export class Accounts {
  @Post('auth/login')
  async signIn(@Body() body:unknown){
   this.limit();
-  const data=parse(login,body);
+  const data=parse(login,this.credentials.open('login',body));
   const user=await this.users.findUnique({where:{email:data.email}});
   if(!user||!await compare(data.password,user.passwordHash))throw new UnauthorizedException();
   return this.issue({id:user.id,passwordHash:user.passwordHash});
@@ -97,7 +102,7 @@ export class Accounts {
  @Post('auth/reset')
  async reset(@Body() body:unknown){
   this.limit();
-  const data=parse(login.extend({key}),body);
+  const data=parse(login.extend({key}),this.credentials.open('reset',body));
   const passwordHash=await hash(data.password,12);
   const result=await this.users.updateMany({where:{email:data.email,recoveryHash:digest(data.key),recoveryUntil:{gt:new Date()}},
    data:{passwordHash,recoveryHash:null,recoveryUntil:null,sessionHash:null,sessionUntil:null}});

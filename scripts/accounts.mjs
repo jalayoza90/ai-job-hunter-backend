@@ -1,7 +1,7 @@
 import {jobs,matching,policy} from "./jobs.mjs";
 import {library} from "./library.mjs";
 import assert from 'node:assert/strict';
-import {randomBytes} from 'node:crypto';
+import {randomBytes,publicEncrypt,createPublicKey} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import pg from 'pg';
 const url=process.env.DATABASE_URL;
@@ -17,7 +17,16 @@ const request=async (endpoint,body,status,token,method='POST',extra={})=>{
  assert.equal(response.status,status,endpoint+' expected '+status+' got '+response.status);
  return response.json();
 };
-const auth=(path,body,status=201,token)=>request('auth/'+path,body,status,token);
+async function seal(action,{email,password,key}){
+ const {challenge,publicKey}=await request('auth/challenge',undefined,200,undefined,'GET');
+ const encryptedCredentials=publicEncrypt({
+  key:createPublicKey({key:Buffer.from(publicKey,'base64'),format:'der',type:'spki'}),
+  oaepHash:'sha256',oaepLabel:Buffer.from(JSON.stringify([challenge,action,email]))
+ },Buffer.from(JSON.stringify({password,key}))).toString('base64');
+ return {email,challenge,encryptedCredentials};
+}
+const auth=async(path,body,status=201,token)=>request('auth/'+path,
+ body.password?await seal(path,body):body,status,token);
 const creds={email,password};
 const setup={...creds,key:process.env.SETUP_KEY};
 try{
@@ -49,7 +58,7 @@ try{
  await db.query('UPDATE users SET "recoveryUntil"=now() WHERE email=$1',[email]);
  await auth('reset',{...creds,key:expired},401);
  await auth('forgot',{email});
- const next={email,password:randomBytes(18).toString('hex')};
+ const next={email,password:process.env.UI_SECRET};
  const reset={...next,key:await recovery()};
  await auth('reset',reset);
  await read(token,401);
@@ -58,6 +67,13 @@ try{
  const renewed=await auth('login',next);
  await auth('logout',{},201,renewed.token);
  await read(renewed.token,401);
- await auth('login',next,429);
+ // Long, low-memory runs can span the end of an earlier rate window.
+ let throttled=false;
+ for(let i=0;i<13;i++){
+  const result=await fetch('http://127.0.0.1:3000/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(await seal('login',{...next,email:'absent@example.org'}))});
+  if(result.status===429){throttled=true;break;}
+  assert.equal(result.status,401);
+ }
+ assert.ok(throttled);
  console.log('Account, profile, reset, replay and rate-limit checks passed');
 } finally {await db.end();}

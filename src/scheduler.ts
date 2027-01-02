@@ -2,6 +2,7 @@ import {Inject,Injectable,Logger} from '@nestjs/common';
 import {Interval} from '@nestjs/schedule';
 import {randomUUID} from 'node:crypto';
 import {networkInterfaces} from 'node:os';
+import {resolve4} from 'node:dns/promises';
 import type {Settings} from './app.js';
 import {Checks} from './db.js';
 import {Jobs,remotive} from './jobs.js';
@@ -13,11 +14,16 @@ export const backoff=(n:number)=>Math.min(3600000,60000*2**Math.min(6,n));
 export class Scheduler{
  private busy=false;
  constructor(@Inject(Checks) private service:Checks,@Inject('settings') private settings:Settings){}
+ async online(){
+  if(!Object.values(networkInterfaces()).flat().some(a=>a&&!a.internal))return false;
+  // Resolve a host only. Do not fetch a feed or contact a mailbox to check connectivity.
+  try{return (await resolve4('remotive.com')).length>0;}catch{return false;}
+ }
  @Interval(60000)
  async tick(){
-  if(this.busy||this.settings.SCHEDULE!=='on'||!Object.values(networkInterfaces()).flat().some(a=>a&&!a.internal))return;
+  if(this.busy||this.settings.SCHEDULE!=='on')return;
   this.busy=true;
-  try{await this.scan(new Date());}catch{Logger.error('Schedule scan failed');}finally{this.busy=false;}
+  try{if(await this.online())await this.scan(new Date());}catch{Logger.error('Schedule scan failed');}finally{this.busy=false;}
  }
  async scan(now:Date){
   const db=this.service.db;

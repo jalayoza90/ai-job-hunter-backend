@@ -7,6 +7,10 @@ Phase 01 provides service health checks. Product features above remain planned.
 
 The NestJS 11 REST service uses TypeScript 5.9, Prisma 7 and a dedicated PostgreSQL 17 cluster on port 5433. It serves 127.0.0.1:3000/api/v1 and call FastAPI on port 8000. Keep DATABASE_URL private and both live flags false. Leave the existing port 5432 database untouched.
 
+## Start the backend
+
+Run `npm run start` from this directory. The launcher selects the Node version in .nvmrc from nvm for this process only. Without an exported DATABASE_URL, it checks for an existing healthy backend, or starts the private PostgreSQL cluster, FastAPI and NestJS using the existing build. Angular runs separately. If DATABASE_URL is exported, the original API-only path expects all required configuration in the process environment. For builds and other npm commands, run `nvm use` first.
+
 ## Local setup
 
 Read the sibling `ai-job-hunter-docs/PROJECT_STATUS.md` and workspace `PHASE-1.1-ENVIRONMENT.md` first. The candidate runtime is isolated Node.js 22.x (22.12.0 or newer within that major). Recheck support before installation. The installed Node 14 cannot run this stack.
@@ -15,7 +19,7 @@ Read the sibling `ai-job-hunter-docs/PROJECT_STATUS.md` and workspace `PHASE-1.1
 
 ## Local verification
 
-Use Node 22.24.0 from nvm. Install in each code checkout with `npm ci`, then run `npm run build && npm run lint && npm run typecheck && npm test`. The backend test binds an ephemeral loopback port. Set up the sibling AI service per its README.
+Use Node 22.24.0 from nvm. Install in each code checkout with `npx --yes npm@11.21.3 ci`, then run `npm run build && npm run lint && npm run typecheck && npm test`. The backend test binds an ephemeral loopback port. Set up the sibling AI service per its README.
 
 From the backend directory run `python3 scripts/local-stack.py --smoke` to check a separate test database and proxy on 4201. Run without the flag for development on 4200. Use Ctrl+C to stop. The launcher owns only its private PostgreSQL 17 cluster on 5433, generates local passwords under ignored local-data and deploys Prisma migrations. Leave 5432 untouched. No .env file is required. The Angular proxy uses /api and the service targets in proxy.json.
 
