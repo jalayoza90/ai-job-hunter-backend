@@ -13,7 +13,24 @@ test('health isolates failure without disclosing details',async()=>{
   await app.listen(0,settings.APP_HOST);
   const base=await app.getUrl();
   const response=await fetch(base+'/api/v1/health',{headers:{Origin:'https://evil.invalid'}});
-  assert.equal(response.headers.get('access-control-allow-origin'),settings.FRONTEND_ORIGIN);
+  assert.equal(response.headers.get('access-control-allow-origin'),null);
+  for(const origin of ['http://localhost:4200','http://127.0.0.1:4200','https://evil.invalid']){
+   const preflight=await fetch(base+'/api/v1/auth/setup',{method:'OPTIONS',headers:{
+    Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'
+   }});
+   assert.equal(preflight.headers.get('access-control-allow-origin'),origin.startsWith('https')?null:origin);
+  }
+  const post=(body:unknown)=>fetch(base+'/api/v1/auth/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const email='fixture@example.org';
+  const secrets={password:'synthetic-password',key:'0'.repeat(64)};
+  assert.equal((await post({email,...secrets})).status,400);
+  const {challenge,publicKey}=await (await fetch(base+'/api/v1/auth/challenge')).json();
+  const encode=new TextEncoder();
+  const key=await crypto.subtle.importKey('spki',Buffer.from(publicKey,'base64'),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+  const encrypted=await crypto.subtle.encrypt({name:'RSA-OAEP',label:encode.encode(JSON.stringify([challenge,'setup',email]))},key,encode.encode(JSON.stringify(secrets)));
+  const body={email,challenge,encryptedCredentials:Buffer.from(encrypted).toString('base64')};
+  assert.equal((await post(body)).status,401);
+  assert.equal((await post(body)).status,400);
   assert.deepEqual(await response.json(),{api:'ok',database:'ok',ai:'unavailable'});
   assert.equal((await fetch(base+'/api/docs')).status,200);
   assert.equal((await fetch(base+'/missing')).status,404);

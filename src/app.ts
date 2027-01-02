@@ -16,6 +16,7 @@ import {Checks} from './db.js';
 import {Accounts} from './accounts.js';
 import {z} from 'zod';
 
+const origins=['http://127.0.0.1:4200','http://localhost:4200'] as const;
 export const config=z.object({
  SCHEDULE:z.enum(['off','on']).default('off'),
  DISCOVERY:z.enum(['off','on']).default('off'),
@@ -28,7 +29,7 @@ export const config=z.object({
  INTERNAL_KEY:z.string().regex(/^[a-f0-9]{64}$/),
  APP_HOST:z.literal('127.0.0.1').default('127.0.0.1'),
  APP_PORT:z.coerce.number().int().min(1024).max(65535).default(3000),
- FRONTEND_ORIGIN:z.literal('http://127.0.0.1:4200').default('http://127.0.0.1:4200'),
+ FRONTEND_ORIGIN:z.enum(origins).default('http://127.0.0.1:4200'),
  AI_SERVICE_URL:z.literal('http://127.0.0.1:8000').default('http://127.0.0.1:8000'),
  DATABASE_URL:z.string().regex(/^postgresql:\/\/[a-zA-Z0-9_]+:[a-zA-Z0-9_-]+@127\.0\.0\.1:5433\/hunter(_test_[a-f0-9]{12})?$/),
  AUTOMATION_ENABLED:z.literal('false').default('false'),
@@ -60,7 +61,7 @@ export async function createApp(settings:Settings, fake?:Partial<Checks>){
  const app=await NestFactory.create({module:App,controllers:[HealthController,Accounts,Library,Jobs,Matches,Documents,Mail,Applications,Dashboard],
   imports:[ScheduleModule.forRoot()],providers:[Scheduler,{provide:"feed",useValue:remotive},{provide:'settings',useValue:settings},fake?{provide:Checks,useValue:fake}:Checks]});
  app.useGlobalFilters(new SafeErrors());
- app.enableCors({origin:settings.FRONTEND_ORIGIN,credentials:true});
+ app.enableCors({origin:[...origins],credentials:true});
  const docs=SwaggerModule.createDocument(app,new DocumentBuilder().setTitle('Job Hunter').setVersion('1').build());
  SwaggerModule.setup('api/docs',app,docs);
  return app;
